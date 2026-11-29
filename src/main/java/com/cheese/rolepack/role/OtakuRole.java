@@ -116,13 +116,10 @@ public class OtakuRole extends NormalRole {
         return instance;
     }
 
-    /** 初始物品：一瓶可乐 + 一包薯条，先垫垫肚子。 */
+    /** 初始物品：<b>没有</b>（吃喝全靠自己花钱在商店买）。 */
     @Override
     public List<ItemStack> getDefaultItems() {
-        List<ItemStack> items = new ArrayList<>();
-        items.add(ModItems.COLA.getDefaultInstance());
-        items.add(ModItems.FRIES.getDefaultInstance());
-        return items;
+        return List.of();
     }
 
     /** 商店：六种食物各 {@value #FOOD_PRICE} 金。 */

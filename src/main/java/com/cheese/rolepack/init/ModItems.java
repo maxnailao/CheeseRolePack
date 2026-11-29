@@ -96,7 +96,12 @@ public final class ModItems {
                     // 与可乐同一套音效逻辑：
                     // loopSound  = 喝的过程中循环（打断立即停）
                     // finishSound = 喝完播放 cola_done
-                    ModSounds.FOOD_COLA, ModSounds.FOOD_COLA_DONE));
+                    ModSounds.FOOD_COLA, ModSounds.FOOD_COLA_DONE,
+                    // 喝完：5 秒缓降
+                    sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.SLOW_FALLING,
+                            5 * 20, 0, false, false, false)),
+                    "item.cheeserolepack.fanta.tooltip"));
 
     /** 炸鸡：6 点饱食度。 */
     public static final Item FRIED_CHICKEN = register("fried_chicken",

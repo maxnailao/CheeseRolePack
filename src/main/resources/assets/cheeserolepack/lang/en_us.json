@@ -109,5 +109,7 @@
   "commands.cheeserolepack.mission.invalid": "Unknown mission name (try sleep/exercise/eat/drink...)",
   "commands.cheeserolepack.mission.no_component": "That player has no mission component",
   "commands.cheeserolepack.mission.need_player": "This command must be run by a player, or specify a player",
-  "item.cheeserolepack.fries.tooltip": "Restores 10 SAN when finished"
+  "item.cheeserolepack.fries.tooltip": "Restores 10 SAN when finished",
+  "star.story.role.otaku": "He was once the most leisurely regular in the Hapi Train's first-class carriage, living by one creed: never sit if you can lie down, never move if you can eat and drink.\n\nWhen the disaster came, his enormous bulk became a burden; his heavy steps always left him half a beat behind everyone else. Yet if he can grit his teeth through a few rounds of hard physical training, he can shed the excess weight and find his light steps again.\n\nEven in the perilous carriages he still pursues fine food with devotion, running a mobile snack stall of Cola, Sprite, Fanta, Fried Chicken, Burger and Fries - and he is even happy to share these strangely effective drinks and fried treats with his companions.\n\nOnce he has eaten his fill and is thoroughly satisfied, he unleashes the potential in his body - curling his heavy frame into a ball and becoming an unstoppable \"Meatball-Onion-Chicken\", rolling across the carriage floor at high speed, ricocheting between the walls with astonishing momentum and blasting every threat in his path away.",
+  "item.cheeserolepack.fanta.tooltip": "Grants 5s of Slow Falling when finished"
 }
