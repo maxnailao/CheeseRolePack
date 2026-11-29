@@ -25,6 +25,10 @@ import net.minecraft.world.item.Item;
  */
 public final class ModItems {
 
+    /** 薯条吃完回复的 SAN 值（SRE 的 mood 为 0~1，0.10 = 满条的 10 点）。 */
+    public static final float FRIES_MOOD_RESTORE = 0.10F;
+
+
     /**
      * RPG-7 火箭筒
      * - 右键发射火箭弹，左键装填（最高 1 发，自动消耗背包中的火箭弹）
@@ -114,7 +118,19 @@ public final class ModItems {
 
     /** 薯条：5 点饱食度。 */
     public static final Item FRIES = register("fries",
-            new ShopFoodItem(new Item.Properties().food(meal(5, 0.6F))));
+            new ShopFoodItem(new Item.Properties().food(meal(5, 0.6F)),
+                    null, null,
+                    // 吃完：回复 10 点 SAN（SRE 的 mood 是 0~1 的浮点，任务奖励 MOOD_GAIN = 0.5，
+                    // 所以 10 点 = 满条的 0.10）
+                    sp -> {
+                        try {
+                            io.wifi.starrailexpress.cca.SREPlayerMoodComponent.KEY.get(sp)
+                                    .addMood(FRIES_MOOD_RESTORE);
+                        } catch (Throwable ignored) {
+                            // 没有心情组件时忽略
+                        }
+                    },
+                    "item.cheeserolepack.fries.tooltip"));
 
     /** 正餐食物属性。 */
     private static FoodProperties meal(int nutrition, float saturation) {

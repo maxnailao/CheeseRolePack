@@ -108,5 +108,6 @@
   "commands.cheeserolepack.mission.set": "Refreshed %2$s mission to %1$s",
   "commands.cheeserolepack.mission.invalid": "Unknown mission name (try sleep/exercise/eat/drink...)",
   "commands.cheeserolepack.mission.no_component": "That player has no mission component",
-  "commands.cheeserolepack.mission.need_player": "This command must be run by a player, or specify a player"
+  "commands.cheeserolepack.mission.need_player": "This command must be run by a player, or specify a player",
+  "item.cheeserolepack.fries.tooltip": "Restores 10 SAN when finished"
 }
