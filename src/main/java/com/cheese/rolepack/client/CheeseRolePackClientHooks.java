@@ -23,6 +23,8 @@ final class CheeseRolePackClientHooks {
 
         // 更好的悍匪 HUD：场上阔剑地雷 / 反人员地雷数量
         BetterGangsterHud.register();
+        // 肥宅的右下角进度/技能 HUD
+        com.cheese.rolepack.client.hud.OtakuHud.register();
 
         // RPG-7 火箭弹抛射物渲染器（复用火箭弹物品模型，弹头朝飞行方向）
         EntityRendererRegistry.register(ModEntities.RPG7_ROCKET, Rpg7RocketRenderer::new);

@@ -12,8 +12,27 @@ public class CheeseRolePackClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CheeseRolePackClientHooks.register();
+        // 肥宅技能键「肉蛋葱鸡」
+        OtakuClientSkill.register();
         // 更好的悍匪「疯狂模式」专属音乐：每 tick 检查进入/退出并切换播放
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                 .register(client -> GangsterPsychoMusic.tick());
+        // 肥宅翻滚期间：客户端也把体力回填（否则体力条仍会被本地预测拖着掉）
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> OtakuClientStamina.tick());
+        // 翻滚角度按移速累加（每移动 1 格转固定角度）
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> OtakuRollSpin.tick());
+        // 服务端 → 客户端：强制潜行（炸鸡效果）
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                com.cheese.rolepack.content.item.ForceSneakPayload.ID,
+                (payload, context) -> context.client().execute(
+                        () -> OtakuForceSneak.force(payload.ticks())));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> OtakuForceSneak.tick());
+
+        // 可乐：喝的时候循环播放，打断立即停止
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> ColaUseSound.tick());
     }
 }

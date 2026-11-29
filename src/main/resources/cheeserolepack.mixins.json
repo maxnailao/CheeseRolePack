@@ -7,9 +7,13 @@
   },
   "client": [
     "client.MouseHandlerMixin",
-    "client.RatatouillePsychoDroneMixin"
+    "client.RatatouillePsychoDroneMixin",
+    "client.OtakuRollAnimationMixin",
+    "client.OtakuRollPoseMixin",
+    "client.OtakuForceSneakMixin"
   ],
   "mixins": [
-    "GameUtilsReviveMixin"
+    "GameUtilsReviveMixin",
+    "OtakuTaskWeightMixin"
   ]
 }

@@ -37,6 +37,24 @@ public final class ModSounds {
      */
     public static final SoundEvent GANGSTER_PSYCHO = register("music_gangster_psycho");
 
+    /** 可乐：使用过程中循环播放（打断就停）。 */
+    public static final SoundEvent FOOD_COLA = register("food_cola");
+
+    /** 可乐：喝完那一下（cola_done）。 */
+    public static final SoundEvent FOOD_COLA_DONE = register("food_cola_done");
+
+    /** 雪碧：喝完一声。 */
+    public static final SoundEvent FOOD_XUEBI = register("food_xuebi");
+
+    /** 汉堡：切到手上时一声。 */
+    public static final SoundEvent FOOD_BURGER_GET = register("food_burger_get");
+
+    /** 汉堡：吃完一声。 */
+    public static final SoundEvent FOOD_BURGER_EAT = register("food_burger_eat");
+
+    /** 炸鸡：吃完一声「放屁」。 */
+    public static final SoundEvent FOOD_FART = register("food_fart");
+
     private ModSounds() {
     }
 

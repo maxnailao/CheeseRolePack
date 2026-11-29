@@ -3,11 +3,14 @@ package com.cheese.rolepack.init;
 import com.cheese.rolepack.CheeseRolePack;
 import com.cheese.rolepack.content.item.AntiPersonnelMineItem;
 import com.cheese.rolepack.content.item.ClaymoreMineItem;
+import com.cheese.rolepack.content.item.DrinkItem;
 import com.cheese.rolepack.content.item.Rpg7AmmoItem;
 import com.cheese.rolepack.content.item.Rpg7Item;
+import com.cheese.rolepack.content.item.ShopFoodItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 
 /**
@@ -57,6 +60,70 @@ public final class ModItems {
     private ModItems() {
     }
 
+    // ======================= 食物 =======================
+
+    /** 可乐：饮料，随时可喝（2 点饱食度）。 */
+    public static final Item COLA = register("cola",
+            new DrinkItem(new Item.Properties(), 2, 0.2F,
+                    // loopSound：喝的过程中循环（可随时打断）
+                    // finishSound：喝完后播放 cola_done（收尾音，服务端广播、附近可闻）
+                    ModSounds.FOOD_COLA, ModSounds.FOOD_COLA_DONE,
+                    // 喝完：5 秒夜视
+                    sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.NIGHT_VISION,
+                            5 * 20, 0, false, false, false)),
+                    "item.cheeserolepack.cola.tooltip"));
+
+    /** 雪碧。 */
+    public static final Item SPRITE = register("sprite",
+            new DrinkItem(new Item.Properties(), 2, 0.2F,
+                    // loopSound：喝的过程中用 cola 音效（与可乐/芬达一致）
+                    // finishSound：喝完仍是 xuebi
+                    ModSounds.FOOD_COLA, ModSounds.FOOD_XUEBI,
+                    // 喝完：10 秒速度 II
+                    sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,
+                            5 * 20, 1, false, false, true)),
+                    "item.cheeserolepack.sprite.tooltip"));
+
+    /** 芬达。 */
+    public static final Item FANTA = register("fanta",
+            new DrinkItem(new Item.Properties(), 2, 0.2F,
+                    // 与可乐同一套音效逻辑：
+                    // loopSound  = 喝的过程中循环（打断立即停）
+                    // finishSound = 喝完播放 cola_done
+                    ModSounds.FOOD_COLA, ModSounds.FOOD_COLA_DONE));
+
+    /** 炸鸡：6 点饱食度。 */
+    public static final Item FRIED_CHICKEN = register("fried_chicken",
+            new ShopFoodItem(new Item.Properties().food(meal(6, 0.8F)),
+                    null, null,
+                    // 吃完：放屁音效 + 强制潜行 1 秒 + 击飞身后的玩家
+                    sp -> com.cheese.rolepack.content.FoodSoundServer.friedChickenFart(sp),
+                    "item.cheeserolepack.fried_chicken.tooltip"));
+
+    /** 汉堡：10 点饱食度，最顶饱。 */
+    public static final Item BURGER = register("burger",
+            new ShopFoodItem(new Item.Properties().food(meal(10, 1.0F)),
+                    ModSounds.FOOD_BURGER_GET, ModSounds.FOOD_BURGER_EAT,
+                    // 吃完：1 秒无敌（参考斗士的 2.5 秒无敌，这里是 20 tick）
+                    sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            org.agmas.noellesroles.init.ModEffects.INVINCIBLE,
+                            20, 0, false, false, false)),
+                    "item.cheeserolepack.burger.tooltip"));
+
+    /** 薯条：5 点饱食度。 */
+    public static final Item FRIES = register("fries",
+            new ShopFoodItem(new Item.Properties().food(meal(5, 0.6F))));
+
+    /** 正餐食物属性。 */
+    private static FoodProperties meal(int nutrition, float saturation) {
+        return new FoodProperties.Builder()
+                .nutrition(nutrition)
+                .saturationModifier(saturation)
+                .build();
+    }
+
     private static Item register(String path, Item item) {
         ResourceLocation id = CheeseRolePack.id(path);
         return Registry.register(BuiltInRegistries.ITEM, id, item);
@@ -65,5 +132,38 @@ public final class ModItems {
     /** 空方法：仅用于确保本类被类加载，从而执行上面的静态注册。 */
     public static void register() {
         // 触发类加载
+        allowDroppingShopFood();
+    }
+
+    /**
+     * 把商店食物/饮料加入 SRE 的<b>掉落白名单</b>。
+     *
+     * <p>根本原因：SRE 用 {@code ServerDropManager#onDrop} / 客户端 {@code KeyBindingMixin}
+     * 统一管控"能不能丢"，默认<b>一律不允许</b>，只有满足以下之一才放行：</p>
+     * <ul>
+     *   <li>物品实现了 {@code DropAndClearItem}；</li>
+     *   <li>物品注册 id 在 {@link io.wifi.starrailexpress.rules.DropRules#canDropItem} 里；</li>
+     *   <li>{@link io.wifi.starrailexpress.rules.DropRules#canDrop} 里有谓词返回 true。</li>
+     * </ul>
+     *
+     * <p>之前我们只删掉了自己写的"禁止丢弃"混入，但 SRE 这层默认拦截依然生效，
+     * 所以按 Q 仍然丢不出去。这里把 6 种食物的 id 加进白名单即可。</p>
+     *
+     * <p>主入口在客户端与服务端都会执行，所以两端名单一致。</p>
+     */
+    private static void allowDroppingShopFood() {
+        try {
+            var list = io.wifi.starrailexpress.rules.DropRules.canDropItem;
+            String[] paths = {"cola", "sprite", "fanta", "fried_chicken", "burger", "fries"};
+            for (String path : paths) {
+                String id = CheeseRolePack.id(path).toString();
+                if (!list.contains(id)) {
+                    list.add(id);
+                }
+            }
+            CheeseRolePack.LOGGER.info("[食物] 已允许丢弃：{}", list);
+        } catch (Throwable t) {
+            CheeseRolePack.LOGGER.warn("[食物] 注册掉落白名单失败（不影响其它功能）", t);
+        }
     }
 }

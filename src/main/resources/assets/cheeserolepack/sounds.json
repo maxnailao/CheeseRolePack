@@ -14,5 +14,53 @@
         "stream": true
       }
     ]
+  },
+  "food_cola": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/cola",
+        "stream": false
+      }
+    ]
+  },
+  "food_xuebi": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/xuebi",
+        "stream": false
+      }
+    ]
+  },
+  "food_burger_get": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/burger_get",
+        "stream": false
+      }
+    ]
+  },
+  "food_burger_eat": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/burger_eat",
+        "stream": false
+      }
+    ]
+  },
+  "food_fart": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/fart",
+        "stream": false
+      }
+    ]
+  },
+  "food_cola_done": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/cola_done",
+        "stream": false
+      }
+    ]
   }
 }

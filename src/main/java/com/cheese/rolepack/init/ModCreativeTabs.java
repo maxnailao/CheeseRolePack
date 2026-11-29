@@ -34,6 +34,13 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RPG7_AMMO);
                         output.accept(ModItems.CLAYMORE_MINE);
                         output.accept(ModItems.ANTI_PERSONNEL_MINE);
+                        // 食物
+                        output.accept(ModItems.COLA);
+                        output.accept(ModItems.SPRITE);
+                        output.accept(ModItems.FANTA);
+                        output.accept(ModItems.FRIED_CHICKEN);
+                        output.accept(ModItems.BURGER);
+                        output.accept(ModItems.FRIES);
                     })
                     .build());
 

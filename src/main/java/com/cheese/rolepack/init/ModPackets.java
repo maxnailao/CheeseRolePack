@@ -1,5 +1,8 @@
 package com.cheese.rolepack.init;
 
+import com.cheese.rolepack.content.item.ForceSneakPayload;
+import com.cheese.rolepack.content.item.OtakuMovePayload;
+import com.cheese.rolepack.content.item.OtakuRollPayload;
 import com.cheese.rolepack.content.item.RemoteDetonatePayload;
 import com.cheese.rolepack.content.item.Rpg7ShootPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -29,5 +32,16 @@ public final class ModPackets {
         // 注册远程引爆网络包（id = cheeserolepack:remote_detonate）
         PayloadTypeRegistry.playC2S().register(RemoteDetonatePayload.ID, RemoteDetonatePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RemoteDetonatePayload.ID, RemoteDetonatePayload::handle);
+
+        // 注册「肉蛋葱鸡」滚动请求（id = cheeserolepack:roll）
+        PayloadTypeRegistry.playC2S().register(OtakuRollPayload.ID, OtakuRollPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(OtakuRollPayload.ID, OtakuRollPayload::handle);
+
+        // 滚动期间的移动输入（id = cheeserolepack:otaku_move）
+        PayloadTypeRegistry.playC2S().register(OtakuMovePayload.ID, OtakuMovePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(OtakuMovePayload.ID, OtakuMovePayload::handle);
+
+        // 服务端 → 客户端：强制潜行通知（炸鸡效果）
+        PayloadTypeRegistry.playS2C().register(ForceSneakPayload.ID, ForceSneakPayload.CODEC);
     }
 }

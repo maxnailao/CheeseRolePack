@@ -59,6 +59,10 @@ public class CheeseRolePack implements ModInitializer {
         ModItems.register();
         ModEntities.register();
         ModPackets.register();
+        // 食物音效（可乐循环广播 / 汉堡切手音效）
+        com.cheese.rolepack.content.FoodSoundServer.register();
+        // 调试命令：/cheeserolepack:mission set <任务> [玩家]
+        com.cheese.rolepack.content.command.MissionCommand.register();
         ModCreativeTabs.register();
 
         // 可调配置（config/cheeserolepack.json）+ 游戏内调整命令 /cheeserolepack knockback <值>
@@ -68,6 +72,8 @@ public class CheeseRolePack implements ModInitializer {
         // 更好的悍匪：沿用 SRE 悍匪（noellesroles:gangsters）的商店，追加 RPG-7 / 火箭弹 / 阔剑地雷。
         // 放在 ModItems.register() 之后，保证商店里引用的物品已经注册。
         com.cheese.rolepack.role.BetterGangsterRole.register();
+        // 「肥宅」平民阵营
+        com.cheese.rolepack.role.OtakuRole.register();
 
         // 对局生命周期事件：每局开始 / 每局结束把场上的阔剑地雷清干净（不引爆）
         ModGameEvents.register();
