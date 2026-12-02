@@ -62,11 +62,14 @@ public class OtakuRollPoseMixin {
     }
 
     private static boolean isRolling(Player player) {
+        // 优先用服务端广播的动画状态（这样别人也看得见）；本地玩家再兜底读职业数据
         try {
-            OtakuRoleData data = RoleData.getNullable(OtakuRoleData.class, player);
-            return data != null && data.isRolling();
+            if (com.cheese.rolepack.client.RollAnimState.isRolling(player)) {
+                return true;
+            }
         } catch (Throwable ignored) {
-            return false;
         }
+        OtakuRoleData data = RoleData.getNullable(OtakuRoleData.class, player);
+        return data != null && data.isRolling();
     }
 }

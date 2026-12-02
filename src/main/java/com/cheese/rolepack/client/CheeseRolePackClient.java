@@ -31,6 +31,22 @@ public class CheeseRolePackClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                 .register(client -> OtakuForceSneak.tick());
 
+        // 翻滚期间强制第三人称背部视角（结束后恢复第一人称）
+        OtakuRollCamera.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> OtakuRollCamera.tick());
+
+        // 服务端 → 客户端：翻滚动画状态（这样别人也能看到你在滚）
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                com.cheese.rolepack.content.item.RollAnimPayload.ID,
+                (payload, context) -> context.client().execute(
+                        () -> RollAnimState.set(payload.entityId(), payload.rolling())));
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
+                .register(client -> {
+                    RollAnimState.tick();
+                    RollAnimState.clearIfAbsent();
+                });
+
         // 可乐：喝的时候循环播放，打断立即停止
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK
                 .register(client -> ColaUseSound.tick());

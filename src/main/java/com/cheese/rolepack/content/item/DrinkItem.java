@@ -53,6 +53,9 @@ public class DrinkItem extends Item {
     /** 物品介绍的语言键（可空）。 */
     private final @Nullable String tooltipKey;
 
+    /** 喝完音效的播放音量（默认 1.0，可单独调低某些饮料）。 */
+    private float finishSoundVolume = 1.0F;
+
     public DrinkItem(Properties properties, int nutrition, float saturation) {
         this(properties, nutrition, saturation, null, null, null);
     }
@@ -79,6 +82,16 @@ public class DrinkItem extends Item {
         this.finishSound = finishSound;
         this.onFinished = onFinished;
         this.tooltipKey = tooltipKey;
+    }
+
+    /**
+     * 设置"喝完音效"的音量（链式调用）。
+     *
+     * <p>雪碧的 xuebi 比其它音效响，所以单独调低一点。</p>
+     */
+    public DrinkItem withFinishVolume(float volume) {
+        this.finishSoundVolume = Math.max(0.0F, volume);
+        return this;
     }
 
     /** 使用中循环播放的音效（没有就返回 null）。 */
@@ -145,14 +158,16 @@ public class DrinkItem extends Item {
             }
             // 喝完的音效（雪碧）
             if (finishSound != null) {
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), finishSound,
-                        SoundSource.PLAYERS, 1.0F, 1.0F);
+                // 用"实体锚定"的播放方式：声音绑定在玩家身上，
+                // 附近玩家听到的声音会【跟随饮用者移动】，而不是固定在他喝完那一刻的位置。
+                level.playSound(null, player, finishSound,
+                        SoundSource.PLAYERS, finishSoundVolume, 1.0F);
             }
             // 喝完的附加效果
             if (onFinished != null && player instanceof ServerPlayer sp) {
                 onFinished.accept(sp);
             }
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+            level.playSound(null, player,
                     SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.5F, 1.0F);
             if (!player.getAbilities().instabuild) {
                 stack.shrink(1);

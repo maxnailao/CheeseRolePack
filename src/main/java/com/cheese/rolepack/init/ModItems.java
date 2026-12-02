@@ -82,13 +82,13 @@ public final class ModItems {
     public static final Item SPRITE = register("sprite",
             new DrinkItem(new Item.Properties(), 2, 0.2F,
                     // loopSound：喝的过程中用 cola 音效（与可乐/芬达一致）
-                    // finishSound：喝完仍是 xuebi
+                    // finishSound：喝完仍是 xuebi（音量调低到 0.5）
                     ModSounds.FOOD_COLA, ModSounds.FOOD_XUEBI,
-                    // 喝完：10 秒速度 II
+                    // 喝完：5 秒速度 II
                     sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
                             net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,
                             5 * 20, 1, false, false, true)),
-                    "item.cheeserolepack.sprite.tooltip"));
+                    "item.cheeserolepack.sprite.tooltip").withFinishVolume(0.5F));
 
     /** 芬达。 */
     public static final Item FANTA = register("fanta",
@@ -107,18 +107,22 @@ public final class ModItems {
     public static final Item FRIED_CHICKEN = register("fried_chicken",
             new ShopFoodItem(new Item.Properties().food(meal(6, 0.8F)),
                     null, null,
-                    // 吃完：放屁音效 + 强制潜行 1 秒 + 击飞身后的玩家
-                    sp -> com.cheese.rolepack.content.FoodSoundServer.friedChickenFart(sp),
+                    // 吃完：彩带礼花炮音效 + 强制潜行 1 秒 + 击飞身后的玩家
+                    sp -> com.cheese.rolepack.content.FoodSoundServer.friedChickenPopper(sp),
                     "item.cheeserolepack.fried_chicken.tooltip"));
 
     /** 汉堡：10 点饱食度，最顶饱。 */
     public static final Item BURGER = register("burger",
             new ShopFoodItem(new Item.Properties().food(meal(10, 1.0F)),
                     ModSounds.FOOD_BURGER_GET, ModSounds.FOOD_BURGER_EAT,
-                    // 吃完：1 秒无敌（参考斗士的 2.5 秒无敌，这里是 20 tick）
-                    sp -> sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                            org.agmas.noellesroles.init.ModEffects.INVINCIBLE,
-                            20, 0, false, false, false)),
+                    // 吃完：冒一圈爱心粒子（原"1 秒无敌"已移除）
+                    sp -> {
+                        if (sp.level() instanceof net.minecraft.server.level.ServerLevel level) {
+                            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART,
+                                    sp.getX(), sp.getY() + 1.2D, sp.getZ(),
+                                    12, 0.5D, 0.6D, 0.5D, 0.02D);
+                        }
+                    },
                     "item.cheeserolepack.burger.tooltip"));
 
     /** 薯条：5 点饱食度。 */

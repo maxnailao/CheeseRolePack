@@ -71,6 +71,12 @@ public class OtakuRoleData extends SimpleRoleData {
     /** 输入多久没更新就当作"没按方向键"。 */
     public static final int INPUT_TIMEOUT_TICKS = 5;
 
+    /** 上一 tick 的竖直速度（用于判断"刚落地"以触发弹跳）。 */
+    private double rollLastVy;
+
+    /** 下一次弹跳允许的最大起跳速度（每次弹跳后乘衰减，保证越弹越低）。 */
+    private double rollBounceCap = Double.MAX_VALUE;
+
     /** 技能期间被上了「原版冷却」的物品，结束时统一解除。 */
     private final Set<Item> lockedItems = new HashSet<>();
 
@@ -195,6 +201,22 @@ public class OtakuRoleData extends SimpleRoleData {
         if (rollInputAge < Integer.MAX_VALUE) {
             rollInputAge++;
         }
+    }
+
+    public double getRollLastVy() {
+        return rollLastVy;
+    }
+
+    public void setRollLastVy(double rollLastVy) {
+        this.rollLastVy = rollLastVy;
+    }
+
+    public double getRollBounceCap() {
+        return rollBounceCap;
+    }
+
+    public void setRollBounceCap(double rollBounceCap) {
+        this.rollBounceCap = rollBounceCap;
     }
 
     public Set<Item> getLockedItems() {

@@ -47,19 +47,24 @@
       }
     ]
   },
-  "food_fart": {
-    "sounds": [
-      {
-        "name": "cheeserolepack:food/fart",
-        "stream": false
-      }
-    ]
-  },
   "food_cola_done": {
     "sounds": [
       {
         "name": "cheeserolepack:food/cola_done",
         "stream": false
+      }
+    ]
+  },
+  "food_popper": {
+    "sounds": [
+      {
+        "name": "cheeserolepack:food/confetti_popper_0"
+      },
+      {
+        "name": "cheeserolepack:food/confetti_popper_1"
+      },
+      {
+        "name": "cheeserolepack:food/confetti_popper_2"
       }
     ]
   }

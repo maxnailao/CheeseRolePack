@@ -37,10 +37,10 @@ public class OtakuRollAnimationMixin {
     private static final double ROLL_PIVOT = 0.78D;
 
     /** 蜷缩缩放：<1 时身体变小，视觉上像缩成一团。 */
-    private static final float ROLL_SCALE = 0.70F;
+    private static final float ROLL_SCALE = 1.1F;
 
     /** 滚动时整体下移（格），让"球"贴地。 */
-    private static final double ROLL_DROP = 0.65D;
+    private static final double ROLL_DROP = 0.45D;
 
     /** 滚动时的起伏幅度（格）：与旋转同周期，转一圈起伏一次。 */
     private static final double ROLL_LIFT = 0.07D;
@@ -86,11 +86,14 @@ public class OtakuRollAnimationMixin {
 
     /** 从同步数据里读"是不是在滚"。 */
     private static boolean isRolling(Player player) {
+        // 优先用服务端广播的动画状态（这样别人也看得见）；本地玩家再兜底读职业数据
         try {
-            OtakuRoleData data = RoleData.getNullable(OtakuRoleData.class, player);
-            return data != null && data.isRolling();
+            if (com.cheese.rolepack.client.RollAnimState.isRolling(player)) {
+                return true;
+            }
         } catch (Throwable ignored) {
-            return false;
         }
+        OtakuRoleData data = RoleData.getNullable(OtakuRoleData.class, player);
+        return data != null && data.isRolling();
     }
 }

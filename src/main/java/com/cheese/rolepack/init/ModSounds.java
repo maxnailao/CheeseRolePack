@@ -52,8 +52,8 @@ public final class ModSounds {
     /** 汉堡：吃完一声。 */
     public static final SoundEvent FOOD_BURGER_EAT = register("food_burger_eat");
 
-    /** 炸鸡：吃完一声「放屁」。 */
-    public static final SoundEvent FOOD_FART = register("food_fart");
+    /** 炸鸡：吃完一声「彩带礼花炮」（取自 supplementaries 的 confetti popper）。 */
+    public static final SoundEvent FOOD_POPPER = register("food_popper");
 
     private ModSounds() {
     }

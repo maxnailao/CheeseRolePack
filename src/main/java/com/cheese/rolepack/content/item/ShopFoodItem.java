@@ -81,7 +81,7 @@ public class ShopFoodItem extends Item {
             // 肥宅吃到了：计入"吃喝"进度
             OtakuRole.onConsumed(player);
             if (eatSound != null) {
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), eatSound,
+                level.playSound(null, player, eatSound,
                         SoundSource.PLAYERS, 1.0F, 1.0F);
             }
             if (onEaten != null && player instanceof ServerPlayer sp) {

@@ -5,7 +5,7 @@ import com.cheese.rolepack.init.ModSounds;
 import io.wifi.starrailexpress.api.data.RoleData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -74,16 +74,13 @@ public final class ColaUseSound {
 
     private static void start(Minecraft client, Player player) {
         try {
-            SoundInstance instance = new SimpleSoundInstance(
-                    ModSounds.FOOD_COLA.getLocation(),
+            // 实体锚定：声音绑定在饮用人身上，他走动时声音跟着走
+            SoundInstance instance = new EntityBoundSoundInstance(
+                    ModSounds.FOOD_COLA,
                     SoundSource.PLAYERS,
                     1.0F, 1.0F,
-                    SoundInstance.createUnseededRandom(),
-                    true,                                     // 循环
-                    0,
-                    SoundInstance.Attenuation.LINEAR,         // 3D：距离越远越轻
-                    player.getX(), player.getY() + 1.0D, player.getZ(),
-                    false);                                   // 世界坐标（非相对）
+                    player,
+                    SoundInstance.createUnseededRandom().nextLong());
             client.getSoundManager().play(instance);
             PLAYING.put(player.getId(), instance);
         } catch (Throwable ignored) {

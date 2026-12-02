@@ -19,16 +19,21 @@ import java.util.UUID;
 /**
  * 食物音效的服务端驱动。
  *
- * <p><b>为什么都在服务端播</b>：{@code level.playSound(null, x, y, z, sound, PLAYERS, 1.0F, 1.0F)}
- * 会把声音广播给附近的玩家 —— 与 SRE「小刀掏刀」（{@code playSound(ITEM_KNIFE_PREPARE, 1.0F, 1.0F)}）
- * 同一档音量与传播范围，所以<b>旁边的人和本人都能听见</b>，是环境真实音而不是 UI 音。</p>
+ * <p><b>全部音效都用「实体锚定」播放</b>：
+ * {@code level.playSound(null, player, sound, SoundSource.PLAYERS, 1.0F, 1.0F)}。
+ * 这种重载会在服务端发送 {@code ClientboundSoundEntityPacket}，客户端生成的声音实例
+ * <b>每一 tick 都跟着玩家走</b> —— 所以玩家走动时，附近听到的声音也会跟着移动，
+ * 而不是固定在他吃/喝那一刻的位置上。</p>
+ *
+ * <p>音量 1.0，与 SRE「小刀掏刀」同档，附近玩家都能听见（环境真实音）。</p>
  *
  * <p>负责两件事：</p>
  * <ol>
- *   <li><b>可乐</b>：喝的过程中每 20 tick 广播一次（可乐音效），中断后自然停止广播；</li>
- *   <li><b>汉堡</b>：检测玩家物品栏选中格变化，切到汉堡时播一次 {@code burger_get}。</li>
+ *   <li><b>汉堡</b>：检测玩家物品栏选中格变化，切到汉堡时播一次 {@code burger_get}；</li>
+ *   <li><b>炸鸡</b>：吃完播彩带礼花炮 + 强制潜行 + 击飞身后玩家。</li>
  * </ol>
  */
+
 public final class FoodSoundServer {
 
     /** 每个玩家上次的选中槽位，用于检测"切换物品"。 */
@@ -68,7 +73,7 @@ public final class FoodSoundServer {
         if (stack.getItem() instanceof ShopFoodItem food) {
             var sound = food.getPickupSound();
             if (sound != null) {
-                player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound,
+                player.level().playSound(null, player, sound,
                         SoundSource.PLAYERS, 1.0F, 1.0F);
             }
         }
@@ -79,13 +84,13 @@ public final class FoodSoundServer {
         return stack.getItem() instanceof DrinkItem drink && drink.getLoopSound() != null;
     }
 
-    // ====================== 炸鸡：放屁音效 + 强制潜行 + 击飞后方玩家 ======================
+    // ====================== 炸鸡：彩带礼花炮音效 + 强制潜行 + 击飞后方玩家 ======================
 
     /** 炸鸡吃完后的完整效果。 */
-    public static void friedChickenFart(ServerPlayer player) {
-        // 1) 放屁音效（服务端广播，附近玩家都能听到）
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                ModSounds.FOOD_FART, SoundSource.PLAYERS, 1.0F, 1.0F);
+    public static void friedChickenPopper(ServerPlayer player) {
+        // 1) 彩带礼花炮音效（服务端广播，附近玩家都能听到）
+        player.level().playSound(null, player,
+                ModSounds.FOOD_POPPER, SoundSource.PLAYERS, 1.0F, 1.0F);
         // 2) 强制潜行 1 秒（20 tick）
         FORCED_SNEAK.put(player.getUUID(), 20);
         applyForcedSneak(player);

@@ -1,6 +1,7 @@
 package com.cheese.rolepack.init;
 
 import com.cheese.rolepack.content.item.ForceSneakPayload;
+import com.cheese.rolepack.content.item.RollAnimPayload;
 import com.cheese.rolepack.content.item.OtakuMovePayload;
 import com.cheese.rolepack.content.item.OtakuRollPayload;
 import com.cheese.rolepack.content.item.RemoteDetonatePayload;
@@ -43,5 +44,7 @@ public final class ModPackets {
 
         // 服务端 → 客户端：强制潜行通知（炸鸡效果）
         PayloadTypeRegistry.playS2C().register(ForceSneakPayload.ID, ForceSneakPayload.CODEC);
+        // 翻滚动画状态广播（S2C）
+        PayloadTypeRegistry.playS2C().register(RollAnimPayload.ID, RollAnimPayload.CODEC);
     }
 }

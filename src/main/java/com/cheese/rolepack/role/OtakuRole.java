@@ -51,6 +51,9 @@ public class OtakuRole extends NormalRole {
     /** 商店里每种食物/饮料的价格。 */
     public static final int FOOD_PRICE = 50;
 
+    /** 炸鸡单独定价：150 金（效果最强，所以最贵）。 */
+    public static final int FRIED_CHICKEN_PRICE = 150;
+
     /** 解锁技能所需的吃喝任务次数。 */
     public static final int SKILL_UNLOCK_EAT_DRINK = 3;
 
@@ -58,16 +61,16 @@ public class OtakuRole extends NormalRole {
     public static final int EXERCISE_TO_CLEAR_SLOW = 2;
 
     /** 滚动持续 tick（20 秒）。 */
-    public static final int ROLL_DURATION_TICKS = 20 * 20;
+    public static final int ROLL_DURATION_TICKS = 10 * 20;
 
     /** 滚动持续秒数（仅用于文案）。 */
-    public static final int ROLL_DURATION_SECONDS = 20;
+    public static final int ROLL_DURATION_SECONDS = 10;
 
     /** 技能冷却 tick（60 秒）。 */
-    public static final int ROLL_COOLDOWN_TICKS = 60 * 20;
+    public static final int ROLL_COOLDOWN_TICKS = 120 * 20;
 
     /** 冷却秒数（仅用于文案）。 */
-    public static final int ROLL_COOLDOWN_SECONDS = 60;
+    public static final int ROLL_COOLDOWN_SECONDS = 120;
 
     /** 滚动最高速度 */
     public static final double MAX_ROLL_SPEED = 0.45D;
@@ -82,16 +85,36 @@ public class OtakuRole extends NormalRole {
     private static final double ROLL_BOUNCE = 1.50D;
 
     /** 撞到玩家时的推力。 */
+    /** 撞人所需的最低水平速度，低于它完全不会撞飞人。 */
+    private static final double ROLL_HIT_MIN_SPEED = 0.08D;
+
+    /** 撞人的水平推力区间：速度低时接近 MIN，接近最高速时到 MAX。 */
+    private static final double ROLL_PUSH_MIN = 0.28D;
+    private static final double ROLL_PUSH_MAX = 1.35D;
+
+    /** 撞人判定半径（格）。 */
+    private static final double ROLL_HIT_RANGE = 1.7D;
+
+    /** 只有与滚动方向的夹角余弦 >= 该值才算正面被撞（0.35 约等于 70 度）。 */
+    private static final double ROLL_HIT_FRONT_DOT = 0.35D;
+
+    /** 落地弹跳：竖直方向能量保留比例（越小弹得越低）。 */
+    private static final double ROLL_VERTICAL_RESTITUTION = 0.65D;
+
+    /** 每次弹跳后下一次允许的最大起跳速度按此比例衰减（保证不会越弹越高）。 */
+    private static final double ROLL_BOUNCE_DECAY = 0.85D;
+
+    /** 触发弹跳所需的最小下落速度。 */
+    private static final double ROLL_BOUNCE_MIN_FALL = 0.30D;
+
     private static final double ROLL_PUSH = 1.50D;
 
     private static OtakuRole instance = null;
 
     private OtakuRole() {
-        // 平民阵营：isInnocent = true，canUseKiller = false，真心情，能看时间。
-        // 第 6 个参数是「疾跑（体力）时长」——之前误写成 Integer.MAX_VALUE，
-        // 结果就是"无限体力"。这里与平民（GreenRole）保持一致：0 分 10 秒 = 200 tick。
         super(ID, COLOR, true, false, SRERole.MoodType.REAL,
-                io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10), true);
+                io.wifi.starrailexpress.game.GameConstants.getInTicks(0, 10),
+                false);   // canSeeTime = false：肥宅看不见局内时间
     }
 
     /** 注册职业（在 {@code CheeseRolePack#onInitialize} 里调用一次）。 */
@@ -102,12 +125,14 @@ public class OtakuRole extends NormalRole {
                 .setDefaultEnableNeededPlayerCount(2)
                 .setDefaultEnableChance(10000);
         registered.setCanSeeCoin(true);
+        // 明确关闭"能看见时间"（构造器已给 false，这里再兜一层）
+        registered.setCanSeeTime(false);
         // 平民阵营不该有杀手直觉/夜视 —— 显式关掉（构造里 canUseInstinct = canUseKiller，
         // 但别的模组或配置可能把它打开，这里强制为 false）
         registered.setCanUseInstinctAndNightVision(false);
         OtakuSkillServer.register();
-        CheeseRolePack.LOGGER.info("已注册肥宅（{}），商店 = 6 种食物各 {} 金，技能 = 肉蛋葱鸡",
-                ID, FOOD_PRICE);
+        CheeseRolePack.LOGGER.info("已注册肥宅（{}），商店 = 6 种食物（普通 {} 金 / 炸鸡 {} 金），技能 = 肉蛋葱鸡",
+                ID, FOOD_PRICE, FRIED_CHICKEN_PRICE);
         return registered;
     }
 
@@ -129,7 +154,7 @@ public class OtakuRole extends NormalRole {
         entries.add(new ShopEntry(ModItems.COLA.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
         entries.add(new ShopEntry(ModItems.SPRITE.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
         entries.add(new ShopEntry(ModItems.FANTA.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
-        entries.add(new ShopEntry(ModItems.FRIED_CHICKEN.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
+        entries.add(new ShopEntry(ModItems.FRIED_CHICKEN.getDefaultInstance(), FRIED_CHICKEN_PRICE, ShopEntry.Type.TOOL));
         entries.add(new ShopEntry(ModItems.BURGER.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
         entries.add(new ShopEntry(ModItems.FRIES.getDefaultInstance(), FOOD_PRICE, ShopEntry.Type.TOOL));
         return entries;
@@ -180,35 +205,49 @@ public class OtakuRole extends NormalRole {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        if (!"exercise".equalsIgnoreCase(quest)) {
-            return;
-        }
         OtakuRoleData data = dataOf(player);
         if (data == null) {
             return;
         }
-        data.addExercise();   // 内部会 sync()，HUD 立刻更新
-        CheeseRolePack.LOGGER.info("[肥宅] 锻炼进度 {}/{}（{}）",
-                data.getExerciseDone(), EXERCISE_TO_CLEAR_SLOW, serverPlayer.getName().getString());
+
+        if ("exercise".equalsIgnoreCase(quest)) {
+            data.addExercise();   // 内部会 sync()，HUD 立刻更新
+            CheeseRolePack.LOGGER.info("[肥宅] 锻炼任务 {}/{}（{}）",
+                    data.getExerciseDone(), EXERCISE_TO_CLEAR_SLOW, serverPlayer.getName().getString());
+            return;
+        }
+
+        // 吃喝【任务】完成才计数（EatTask / DrinkTask 的 getName 分别是 "eat" / "drink"）
+        // —— 单纯吃一口/喝一口不算，必须完成任务
+        if ("eat".equalsIgnoreCase(quest) || "drink".equalsIgnoreCase(quest)) {
+            data.addEatDrink();
+            CheeseRolePack.LOGGER.info("[肥宅] 吃喝任务 {}/{}（{}，{}）",
+                    data.getEatDrinkCount(), SKILL_UNLOCK_EAT_DRINK,
+                    quest, serverPlayer.getName().getString());
+        }
+
     }
 
-    /**
-     * 玩家吃掉/喝掉一份东西时的统一入口（由 {@code ShopFoodItem} / {@code DrinkItem} 在服务端调用）。
+        /**
+     * 玩家吃/喝了本模组的食物或饮料时调用（由 {@code ShopFoodItem} / {@code DrinkItem} 触发）。
      *
-     * <p>不依赖 SRE 任务组件的 fulfilled 状态：任务被 SRE 及时清掉时轮询会漏计，
-     * 直接按"真的消耗了一份食物/饮料"来计数最可靠。</p>
+     * <p><b>不再用于技能解锁计数</b>：技能解锁条件已改为"完成 {@value #SKILL_UNLOCK_EAT_DRINK} 次
+     * 吃喝<b>任务</b>"，由 {@link #onFinishQuest} 统计（SRE 会移除已完成任务，
+     * 轮询会漏计，但任务完成回调是可靠的）。</p>
+     *
+     * <p>这里仅保留一个调试日志点，方便排查"吃了但没算任务"的问题。</p>
      */
-    public static void onConsumed(Player player) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !isOtaku(player)) {
-            return;
+public static void onConsumed(Player player) {
+        // 【注意】技能解锁改成"完成吃喝任务"后，这里不再计数。
+        // 保留为"吃到/喝到本模组食物"的调试日志点。
+        if (player instanceof ServerPlayer serverPlayer && isOtaku(player)) {
+            OtakuRoleData data = dataOf(player);
+            CheeseRolePack.LOGGER.debug("[肥宅] 食用商店食物（{}），任务进度 {}/{}",
+                    serverPlayer.getName().getString(),
+                    data == null ? 0 : data.getEatDrinkCount(),
+                    SKILL_UNLOCK_EAT_DRINK);
         }
-        OtakuRoleData data = dataOf(player);
-        if (data == null) {
-            return;
-        }
-        data.addEatDrink();
-        CheeseRolePack.LOGGER.info("[肥宅] 吃喝进度 {}/{}（{}）",
-                data.getEatDrinkCount(), SKILL_UNLOCK_EAT_DRINK, serverPlayer.getName().getString());
+
     }
 
 
@@ -238,6 +277,11 @@ public class OtakuRole extends NormalRole {
         player.setPose(Pose.SWIMMING);
         // 技能期间所有物品进入原版冷却（无法使用）
         lockInventoryItems(player, data);
+        // 广播"开始翻滚"给同维度所有玩家 —— 别人也能看到动画
+        // 重置 Y 轴弹跳状态：首次不设上限，之后每次只会更低
+        data.setRollLastVy(player.getDeltaMovement().y);
+        data.setRollBounceCap(Double.MAX_VALUE);
+        com.cheese.rolepack.content.item.RollAnimPayload.broadcast(player, true);
     }
 
     /** 单个肥宅玩家的每 tick 处理（由 {@link OtakuSkillServer} 调用）。 */
@@ -371,21 +415,54 @@ public class OtakuRole extends NormalRole {
         }
 
         // 撞到别人 → 小力弹开（不造成伤害）
-        if (player.level() instanceof ServerLevel level) {
+        // ===== Y 轴弹跳：从高处落下时向上弹，且越弹越低 =====
+        double vy = player.getDeltaMovement().y;
+        double lastVy = data.getRollLastVy();
+        if (player.onGround() && lastVy < -ROLL_BOUNCE_MIN_FALL) {
+            double bounce = Math.min(-lastVy * ROLL_VERTICAL_RESTITUTION, data.getRollBounceCap());
+            if (bounce > 0.12D) {
+                player.setDeltaMovement(vx, bounce, vz);
+                player.hurtMarked = true;
+                // 下一次最多只能到这次的 85%，因此永远不会比上一次高
+                data.setRollBounceCap(bounce * ROLL_BOUNCE_DECAY);
+                data.setRollLastVy(bounce);
+                vy = bounce;
+            }
+        }
+        data.setRollLastVy(vy);
+
+        // ===== 撞人：只有「正面 + 有速度」才撞飞，速度越快飞得越远 =====
+        double hitSpeed = Math.sqrt(vx * vx + vz * vz);
+        if (hitSpeed >= ROLL_HIT_MIN_SPEED && player.level() instanceof ServerLevel level) {
+            Vec3 rollDir = new Vec3(vx, 0.0D, vz).normalize();
+            double ratio = MAX_ROLL_SPEED <= 0.0D ? 0.0D
+                    : Math.min(1.0D, hitSpeed / MAX_ROLL_SPEED);
+            double pushStrength = ROLL_PUSH_MIN + (ROLL_PUSH_MAX - ROLL_PUSH_MIN) * ratio;
+            double lift = 0.20D + 0.35D * ratio;
+
             for (Player other : level.players()) {
                 if (other == player || !other.isAlive()) {
                     continue;
                 }
-                if (other.distanceToSqr(player) <= 1.6D * 1.6D) {
-                    Vec3 push = new Vec3(vx, 0.0D, vz);
-                    if (push.lengthSqr() > 1.0E-4D) {
-                        push = push.normalize().scale(ROLL_PUSH);
-                    }
-                    other.push(push.x, 0.25D, push.z);
-                    other.hurtMarked = true;
+                if (other.distanceToSqr(player) > ROLL_HIT_RANGE * ROLL_HIT_RANGE) {
+                    continue;
                 }
+                Vec3 toOther = new Vec3(other.getX() - player.getX(), 0.0D,
+                        other.getZ() - player.getZ());
+                if (toOther.lengthSqr() < 1.0E-4D) {
+                    continue;
+                }
+                toOther = toOther.normalize();
+                // 只撞正面：与滚动方向的夹角余弦必须够大
+                if (toOther.dot(rollDir) < ROLL_HIT_FRONT_DOT) {
+                    continue;
+                }
+                Vec3 push = toOther.scale(pushStrength);
+                other.push(push.x, lift, push.z);
+                other.hurtMarked = true;
             }
         }
+
     }
 
     /** 结束滚动。 */
@@ -395,6 +472,8 @@ public class OtakuRole extends NormalRole {
         // 结束后才进入 60 秒冷却（自然结束与提前中断都从这里开始计时）
         data.setRollCooldown(ROLL_COOLDOWN_TICKS);
         data.sync();
+        // 广播"结束翻滚"
+        com.cheese.rolepack.content.item.RollAnimPayload.broadcast(player, false);
         // 结束（含提前中断）后解除所有物品冷却
         unlockInventoryItems(player, data);
         player.setPose(Pose.STANDING);
@@ -425,7 +504,7 @@ public class OtakuRole extends NormalRole {
                 var item = stack.getItem();
                 data.getLockedItems().add(item);
                 if (!cooldowns.isOnCooldown(item)) {
-                    cooldowns.addCooldown(item, Math.max(10, data.getRollTicks()));
+                    cooldowns.addCooldown(item, Math.max(1, data.getRollTicks()));
                 }
             }
         } catch (Throwable ignored) {
