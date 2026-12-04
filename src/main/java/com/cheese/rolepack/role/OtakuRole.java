@@ -125,10 +125,7 @@ public class OtakuRole extends NormalRole {
                 .setDefaultEnableNeededPlayerCount(2)
                 .setDefaultEnableChance(10000);
         registered.setCanSeeCoin(true);
-        // 明确关闭"能看见时间"（构造器已给 false，这里再兜一层）
         registered.setCanSeeTime(false);
-        // 平民阵营不该有杀手直觉/夜视 —— 显式关掉（构造里 canUseInstinct = canUseKiller，
-        // 但别的模组或配置可能把它打开，这里强制为 false）
         registered.setCanUseInstinctAndNightVision(false);
         OtakuSkillServer.register();
         CheeseRolePack.LOGGER.info("已注册肥宅（{}），商店 = 6 种食物（普通 {} 金 / 炸鸡 {} 金），技能 = 肉蛋葱鸡",
@@ -290,7 +287,11 @@ public static void onConsumed(Player player) {
 
         // 0) 巨化修饰符：每 20 tick 检查一次（自带 isModifier 判断，缺了就补上）
         //    这样即使开局被 SRE 的"清空修饰符"冲掉，也会自动恢复。
-        if (!data.isGiantRemoved() && player.tickCount % 20 == 0) {
+        //   - 还没绑上时：每 tick 尝试（通常第一 tick 就成功）
+        //   - 已经绑上时：每 100 tick（5 秒）复查一次，防止被 SRE 清空修饰符时丢失
+        //   - 只有"真正重新加上"才会打 INFO，平时完全静默
+        if (!data.isGiantRemoved()
+                && (!data.isGiantBound() || player.tickCount % 100 == 0)) {
             if (tryBindGiantModifier(player)) {
                 data.setGiantBound(true);
             }
@@ -537,10 +538,17 @@ public static void onConsumed(Player player) {
         endRoll(player, data);
     }
 
+    /** 巨化 API 是否已初始化（避免每 tick 重复调用 register）。 */
+    private static boolean giantApiReady;
+
     static boolean tryBindGiantModifier(ServerPlayer player) {
         try {
-            // 幂等：CowboyModifiers.register() 内部有 registered 标记
-            com.cowboymod.modifier.CowboyModifiers.register();
+            // 只初始化一次（CowboyModifiers.register() 内部虽有幂等标记，
+            // 但每 tick 调用一次没必要，这里用静态开关缓存）
+            if (!giantApiReady) {
+                com.cowboymod.modifier.CowboyModifiers.register();
+                giantApiReady = true;
+            }
             var modifier = com.cowboymod.modifier.CowboyModifiers.GIGANTISM;
             if (modifier == null) {
                 return false;
@@ -552,8 +560,12 @@ public static void onConsumed(Player player) {
             }
             if (!component.isModifier(player, modifier)) {
                 component.addModifier(player.getUUID(), modifier);
+                // 只在真正"新加上"时打一次 INFO，避免每秒刷屏
+                CheeseRolePack.LOGGER.info("[肥宅] 已绑定巨化修饰符 {}", modifier.identifier());
+            } else {
+                // 已经在身上：静默（排查问题时才需要看）
+                CheeseRolePack.LOGGER.debug("[肥宅] 巨化修饰符已存在，跳过");
             }
-            CheeseRolePack.LOGGER.info("[肥宅] 已绑定巨化修饰符 {}", modifier.identifier());
             return true;
         } catch (Throwable t) {
             // 未安装 Train double-kghua 时走到这里，忽略即可
