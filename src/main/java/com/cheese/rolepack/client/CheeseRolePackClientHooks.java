@@ -6,7 +6,7 @@ import com.cheese.rolepack.client.render.AntiPersonnelMineEntityRenderer;
 import com.cheese.rolepack.client.render.AntiPersonnelMineOutlineRenderer;
 import com.cheese.rolepack.client.render.ClaymoreMineEntityRenderer;
 import com.cheese.rolepack.client.render.ClaymoreMineOutlineRenderer;
-import com.cheese.rolepack.content.entity.Rpg7RocketRenderer;
+import com.cheese.rolepack.client.render.Rpg7RocketRenderer;
 import com.cheese.rolepack.init.ModEntities;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -25,6 +25,9 @@ final class CheeseRolePackClientHooks {
         BetterGangsterHud.register();
         // 肥宅的右下角进度/技能 HUD
         com.cheese.rolepack.client.hud.OtakuHud.register();
+
+        // RPG-7 客户端使用/装填回调
+        Rpg7ClientActions.register();
 
         // RPG-7 火箭弹抛射物渲染器（复用火箭弹物品模型，弹头朝飞行方向）
         EntityRendererRegistry.register(ModEntities.RPG7_ROCKET, Rpg7RocketRenderer::new);

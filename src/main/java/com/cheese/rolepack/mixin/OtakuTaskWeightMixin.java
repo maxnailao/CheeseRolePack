@@ -5,8 +5,11 @@ import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +44,7 @@ public class OtakuTaskWeightMixin {
     @Redirect(method = "generateRandomTask", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/util/RandomSource;nextInt(I)I"))
     private static int cheeserolepack$weightedTaskIndex(RandomSource random, int bound) {
-        ServerPlayer player = currentPlayer;
+        ServerPlayer player = cheeserolepack$CURRENT_PLAYER.get();
         if (player == null || bound <= 1 || !OtakuRole.isOtaku(player)) {
             return random.nextInt(bound);
         }
@@ -100,24 +103,20 @@ public class OtakuTaskWeightMixin {
     }
 
     /**
-     * 当前正在为哪个玩家抽任务。
-     *
-     * <p>{@code generateRandomTask} 是静态方法，重定向处理器拿不到参数，
-     * 所以用 {@link OtakuTaskContext} 在方法入口把玩家记下来。</p>
+     * 当前线程正在为哪个玩家抽任务（ThreadLocal 避免单机集成服/多线程下串扰或残留引用）。
      */
-    private static ServerPlayer currentPlayer = null;
+    @Unique
+    private static final ThreadLocal<ServerPlayer> cheeserolepack$CURRENT_PLAYER = new ThreadLocal<>();
 
-    @org.spongepowered.asm.mixin.injection.Inject(method = "generateRandomTask",
-            require = 0, at = @At("HEAD"))
+    @Inject(method = "generateRandomTask", require = 0, at = @At("HEAD"), remap = false)
     private static void cheeserolepack$capturePlayer(ServerPlayer player,
-            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> cir) {
-        currentPlayer = player;
+            CallbackInfoReturnable<Object> cir) {
+        cheeserolepack$CURRENT_PLAYER.set(player);
     }
 
-    @org.spongepowered.asm.mixin.injection.Inject(method = "generateRandomTask",
-            require = 0, at = @At("RETURN"))
+    @Inject(method = "generateRandomTask", require = 0, at = @At("RETURN"), remap = false)
     private static void cheeserolepack$clearPlayer(ServerPlayer player,
-            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Object> cir) {
-        currentPlayer = null;
+            CallbackInfoReturnable<Object> cir) {
+        cheeserolepack$CURRENT_PLAYER.remove();
     }
 }

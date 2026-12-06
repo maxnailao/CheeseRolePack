@@ -21,10 +21,16 @@
     "cheeserolepack.mixins.json"
   ],
   "depends": {
-    "minecraft": "~1.21.1",
-    "fabricloader": ">=0.19.2",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
-    "starrailexpress": ">=4.3.0",
-    "sre_resource": ">=1.0.3"
+    "starrailexpress": ">=${sre_version}",
+    "sre_resource": ">=${sre_lib_version}",
+    "wathe": "*"
+  },
+  "suggests": {
+    "habitrain_core": ">=2.1.0",
+    "western_cowboy": ">=3.5.0"
   }
 }

@@ -315,6 +315,13 @@ public final class GangsterPsychoMusic {
         }
     }
 
+    /** 断开连接/退服时重置客户端状态与播放实例。 */
+    public static void reset(Minecraft client) {
+        stop(client);
+        lastActive = null;
+        silenceTicks = 0;
+    }
+
     /** 诊断用：SRE 缓存的"本地玩家在疯狂"标志。 */
     private static boolean localPsychoFlag() {
         try {

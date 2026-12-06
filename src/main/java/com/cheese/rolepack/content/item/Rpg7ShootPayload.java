@@ -24,7 +24,11 @@ public record Rpg7ShootPayload(Action action) implements CustomPacketPayload {
     public static final Type<Rpg7ShootPayload> ID = new Type<>(CheeseRolePack.id("rpg7_shoot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, Rpg7ShootPayload> CODEC = StreamCodec.ofMember(
             (Rpg7ShootPayload p, RegistryFriendlyByteBuf buf) -> buf.writeVarInt(p.action().ordinal()),
-            (RegistryFriendlyByteBuf buf) -> new Rpg7ShootPayload(Action.values()[buf.readVarInt()]));
+            (RegistryFriendlyByteBuf buf) -> {
+                int idx = buf.readVarInt();
+                Action[] values = Action.values();
+                return new Rpg7ShootPayload(idx >= 0 && idx < values.length ? values[idx] : Action.SHOOT);
+            });
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

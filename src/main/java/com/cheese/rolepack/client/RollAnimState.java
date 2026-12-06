@@ -57,6 +57,11 @@ public final class RollAnimState {
         return player != null && ACTIVE.containsKey(player.getId());
     }
 
+    /** 主动清空（断开连接/切换世界）。 */
+    public static void clear() {
+        ACTIVE.clear();
+    }
+
     /** 玩家离开世界时清理（避免 id 复用导致误判）。 */
     public static void clearIfAbsent() {
         Minecraft client = Minecraft.getInstance();

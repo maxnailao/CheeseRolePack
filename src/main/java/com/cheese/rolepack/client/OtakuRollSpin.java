@@ -97,6 +97,12 @@ public final class OtakuRollSpin {
         return TOTAL_DEGREES.getOrDefault(player.getId(), 0.0F);
     }
 
+    /** 断开连接/退服时清空客户端旋转缓存。 */
+    public static void clear() {
+        ROTATIONS.clear();
+        TOTAL_DEGREES.clear();
+    }
+
     /** 是否正在翻滚（读同步过来的职业数据）。 */
     private static boolean isRolling(Player player) {
         // 优先用服务端广播的动画状态（这样别人也看得见）；本地玩家再兜底读职业数据

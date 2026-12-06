@@ -2,10 +2,8 @@ package com.cheese.rolepack.content.item;
 
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.content.item.api.SREItemProperties.HeldLikeRevolver;
 import io.wifi.starrailexpress.index.SREDataComponentTypes;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -17,10 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.Level;
-import com.cheese.rolepack.init.ModItems;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * RPG-7 火箭筒（移植自 Ricord / noellesroles）。
@@ -58,6 +56,13 @@ public class Rpg7Item extends Item implements HeldLikeRevolver {
      */
     public static final int MAX_MONEY_PER_KILL = 350;
 
+    /** 客户端右键回调（由客户端入口注入，确保服务端字节码零客户端类引用）。 */
+    private static volatile Predicate<Player> clientUseHandler;
+
+    public static void setClientUseHandler(Predicate<Player> handler) {
+        clientUseHandler = handler;
+    }
+
     /** 按游戏模式取炮管冷却：冒险模式 30 秒，其余用默认值 */
     public static int cooldownTicksFor(Player player) {
         return (player != null && !player.isCreative()) ? ADVENTURE_COOLDOWN_TICKS : COOLDOWN_TICKS;
@@ -93,16 +98,10 @@ public class Rpg7Item extends Item implements HeldLikeRevolver {
         }
 
         if (world.isClientSide) {
-            SREGameWorldComponent gameComponent = SREClient.gameComponent;
-            if (gameComponent != null) {
-                SRERole role = gameComponent.getRole(user);
-                if (role != null && !role.onUseGun(user)) {
-                    return InteractionResultHolder.fail(stack);
-                }
+            Predicate<Player> handler = clientUseHandler;
+            if (handler != null && !handler.test(user)) {
+                return InteractionResultHolder.fail(stack);
             }
-            // 后坐力
-            user.setXRot(user.getXRot() - 3);
-            ClientPlayNetworking.send(new Rpg7ShootPayload(Rpg7ShootPayload.Action.SHOOT));
         } else {
             SREGameWorldComponent gameComponent = SREGameWorldComponent.KEY.get(world);
             SRERole role = gameComponent.getRole(user);
@@ -129,34 +128,6 @@ public class Rpg7Item extends Item implements HeldLikeRevolver {
     /** 依据是否装填切换 custom_model_data（1=显示炮弹，0=隐藏炮弹） */
     public static void updateModelData(ItemStack stack, boolean loaded) {
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(loaded ? 1 : 0));
-    }
-
-    // === 换弹（由客户端 MouseHandlerMixin 在左键时调用） ===
-
-    public static void tryReloadFromClient(Player user) {
-        ItemStack stack = user.getMainHandItem();
-        if (!stack.is(ModItems.RPG7))
-            return;
-        if (isInSafeTime(user)) {
-            return;
-        }
-        if (user.getCooldowns().isOnCooldown(stack.getItem()))
-            return;
-        if (getAmmoCount(stack) >= MAX_AMMO)
-            return;
-
-        boolean hasAmmo = false;
-        for (int i = 0; i < user.getInventory().getContainerSize(); i++) {
-            if (user.getInventory().getItem(i).is(ModItems.RPG7_AMMO)) {
-                hasAmmo = true;
-                break;
-            }
-        }
-        if (!hasAmmo)
-            return;
-
-        ClientPlayNetworking.send(new Rpg7ShootPayload(Rpg7ShootPayload.Action.RELOAD));
-        user.getCooldowns().addCooldown(ModItems.RPG7, RELOAD_TICKS);
     }
 
     // === Tooltip / 耐久条 ===

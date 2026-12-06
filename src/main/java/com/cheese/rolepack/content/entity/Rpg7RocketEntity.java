@@ -1,12 +1,17 @@
 package com.cheese.rolepack.content.entity;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.Rpg7Item;
 import com.cheese.rolepack.content.item.Rpg7ShootPayload;
 import com.cheese.rolepack.init.ModEntities;
 import com.cheese.rolepack.init.ModItems;
 import com.cheese.rolepack.init.ModSounds;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
+import org.agmas.noellesroles.init.ModEffects;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,7 +36,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  *   <li>以接近弩箭的速度直线飞行，带重力下坠与烟雾/火焰拖尾粒子；</li>
  *   <li>命中方块或实体后引爆：C4 范围、严格不穿墙（视线被实体方块遮挡即无效），
  *       范围内存活的玩家被击杀；</li>
- *   <li>渲染见 {@link Rpg7RocketRenderer}（复用火箭弹物品模型）。</li>
+ *   <li>渲染见 {@code com.cheese.rolepack.client.render.Rpg7RocketRenderer}（复用火箭弹物品模型）。</li>
  * </ul>
  */
 public class Rpg7RocketEntity extends AbstractArrow {
@@ -102,6 +107,10 @@ public class Rpg7RocketEntity extends AbstractArrow {
             if (!victim.isAlive() || victim.isSpectator() || victim.isCreative()) {
                 continue;
             }
+            if (PlayerParticipationFilter.isExcluded(victim)
+                    || HabiCoreTargetGuardCompat.isTargetBlocked(attacker, victim)) {
+                continue;
+            }
             if (victim.distanceToSqr(center) > radius * radius) {
                 continue;
             }
@@ -166,6 +175,11 @@ public class Rpg7RocketEntity extends AbstractArrow {
     // === 服务端射击 / 装填入口（由 Rpg7ShootPayload 调用） ===
 
     public static void handleAction(ServerPlayer player, Rpg7ShootPayload.Action action) {
+        if (player == null || !player.isAlive() || player.isSpectator()
+                || PlayerParticipationFilter.isExcluded(player)
+                || player.hasEffect(ModEffects.USED_BANED)) {
+            return;
+        }
         ItemStack stack = player.getMainHandItem();
         if (!stack.is(ModItems.RPG7)) {
             return;
@@ -186,6 +200,13 @@ public class Rpg7RocketEntity extends AbstractArrow {
         }
         if (Rpg7Item.getAmmoCount(stack) <= 0) {
             return;
+        }
+        SREGameWorldComponent gameComponent = SREGameWorldComponent.KEY.get(player.level());
+        if (gameComponent != null) {
+            SRERole role = gameComponent.getRole(player);
+            if (role != null && !role.onUseGun(player)) {
+                return;
+            }
         }
 
         if (!player.isCreative()) {

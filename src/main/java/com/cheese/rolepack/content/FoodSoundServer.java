@@ -1,10 +1,15 @@
 package com.cheese.rolepack.content;
 
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.DrinkItem;
 import com.cheese.rolepack.content.item.ShopFoodItem;
 import com.cheese.rolepack.init.ModItems;
 import com.cheese.rolepack.init.ModSounds;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
+import io.wifi.starrailexpress.event.OnGameEnd;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 
@@ -58,6 +63,22 @@ public final class FoodSoundServer {
                         // 单个玩家出错不影响整局
                     }
                 }
+            }
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer player = handler.getPlayer();
+            if (player != null) {
+                UUID id = player.getUUID();
+                LAST_SELECTED.remove(id);
+                FORCED_SNEAK.remove(id);
+            }
+        });
+        OnGameEnd.EVENT.register((level, game) -> FORCED_SNEAK.clear());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            try {
+                LAST_SELECTED.clear();
+                FORCED_SNEAK.clear();
+            } catch (Throwable ignored) {
             }
         });
     }
@@ -144,7 +165,13 @@ public final class FoodSoundServer {
         flatLook = flatLook.normalize();
 
         for (var other : player.level().players()) {
-            if (other == player || !other.isAlive()) {
+            if (other == player || !other.isAlive() || other.isSpectator()) {
+                continue;
+            }
+            if (other instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+                continue;
+            }
+            if (HabiCoreTargetGuardCompat.isTargetBlocked(player, other)) {
                 continue;
             }
             if (other.distanceToSqr(player) > range * range) {

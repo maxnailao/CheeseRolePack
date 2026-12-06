@@ -1,9 +1,11 @@
 package com.cheese.rolepack.content.entity;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.content.item.ClaymoreMineItem;
 import com.cheese.rolepack.init.ModEntities;
 import com.cheese.rolepack.role.BetterGangsterRoleData;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.Direction;
@@ -437,6 +439,9 @@ public class ClaymoreMineEntity extends Entity {
             if (player.isSpectator() || !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player)) {
                 continue;
             }
+            if (player instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+                continue;
+            }
             // 只判定身体与地雷同一层的人，避免楼上/地下的人隔着地板触雷
             if (player.getBoundingBox().maxY <= mineMinY || player.getBoundingBox().minY >= mineMaxY) {
                 continue;
@@ -489,6 +494,10 @@ public class ClaymoreMineEntity extends Entity {
 
         for (ServerPlayer player : level.players()) {
             if (!player.isAlive() || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                continue;
+            }
+            if (PlayerParticipationFilter.isExcluded(player)
+                    || HabiCoreTargetGuardCompat.isTargetBlocked(killer, player)) {
                 continue;
             }
             double offsetX = player.getX() - center.x;
