@@ -39,14 +39,16 @@ public record OtakuMovePayload(float forward, float strafe) implements CustomPac
     public static void handle(OtakuMovePayload payload, ServerPlayNetworking.Context context) {
         context.server().execute(() -> {
             ServerPlayer player = context.player();
-            if (player == null) {
+            if (player == null || !OtakuRole.isOtaku(player)) {
                 return;
             }
             OtakuRoleData data = OtakuRole.dataOf(player);
             if (data == null || !data.isRolling()) {
                 return;
             }
-            data.setRollInput(payload.forward(), payload.strafe());
+            float forward = Float.isFinite(payload.forward()) ? Math.max(-1.0F, Math.min(1.0F, payload.forward())) : 0.0F;
+            float strafe = Float.isFinite(payload.strafe()) ? Math.max(-1.0F, Math.min(1.0F, payload.strafe())) : 0.0F;
+            data.setRollInput(forward, strafe);
         });
     }
 }

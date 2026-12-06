@@ -53,4 +53,9 @@ public final class OtakuRollCamera {
             }
         }
     }
+
+    /** 断开连接/退服时重置强制第三人称标志。 */
+    public static void reset() {
+        forced = false;
+    }
 }

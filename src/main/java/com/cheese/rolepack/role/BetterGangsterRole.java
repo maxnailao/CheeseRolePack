@@ -7,6 +7,7 @@ import com.cheese.rolepack.content.item.ClaymoreMineItem;
 import com.cheese.rolepack.content.item.Rpg7Item;
 import com.cheese.rolepack.init.ModItems;
 import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -29,10 +30,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -69,8 +70,8 @@ public class BetterGangsterRole extends NormalRole {
     /** 职业 id：{@code cheeserolepack:better_gangster}。 */
     public static final ResourceLocation ID = CheeseRolePack.id("better_gangster");
 
-    /** 与悍匪同款灰黑色。 */
-    private static final int COLOR = new Color(60, 60, 60).getRGB();
+    /** 与悍匪同款灰黑色（RGB 60, 60, 60）。 */
+    private static final int COLOR = 0xFF3C3C3C;
 
     /** 商店里「疯狂模式」的价格（金币）。 */
     public static final int PSYCHO_MODE_PRICE = 400;
@@ -454,6 +455,18 @@ public class BetterGangsterRole extends NormalRole {
         if (player == null || target == null || target.isRemoved() || !(target.level() instanceof ServerLevel level)) {
             return false;
         }
+        if (!player.isAlive() || player.isSpectator()
+                || (player instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp))) {
+            return false;
+        }
+        if (!isBetterGangster(player)) {
+            return false;
+        }
+        if (player.hasEffect(ModEffects.SAFE_TIME)
+                || player.hasEffect(ModEffects.SKILL_BANED)
+                || player.hasEffect(ModEffects.SKILL_FREEZED)) {
+            return false;
+        }
         // 1) 必须是地雷
         boolean claymore = target instanceof ClaymoreMineEntity;
         boolean apMine = target instanceof AntiPersonnelMineEntity;
@@ -537,6 +550,9 @@ public class BetterGangsterRole extends NormalRole {
         double radiusSqr = PLIERS_BLOCK_RADIUS * PLIERS_BLOCK_RADIUS;
         for (Player other : level.players()) {
             if (other.isSpectator() || !other.isAlive()) {
+                continue;
+            }
+            if (other instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
                 continue;
             }
             if (other.distanceToSqr(center) > radiusSqr) {

@@ -1,7 +1,10 @@
 package com.cheese.rolepack.role;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.compat.CowboyGigantismCompat;
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.init.ModItems;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREPlayerTaskComponent;
@@ -18,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,8 +47,8 @@ public class OtakuRole extends NormalRole {
     /** 职业 id：{@code cheeserolepack:otaku}。 */
     public static final ResourceLocation ID = CheeseRolePack.id("otaku");
 
-    /** 暖色调（肥宅的橘黄色）。 */
-    private static final int COLOR = new Color(214, 158, 46).getRGB();
+    /** 暖色调（肥宅的橘黄色，RGB 214, 158, 46）。 */
+    private static final int COLOR = 0xFFD69E2E;
 
     /** 商店里每种食物/饮料的价格。 */
     public static final int FOOD_PRICE = 50;
@@ -442,7 +444,13 @@ public static void onConsumed(Player player) {
             double lift = 0.20D + 0.35D * ratio;
 
             for (Player other : level.players()) {
-                if (other == player || !other.isAlive()) {
+                if (other == player || !other.isAlive() || other.isSpectator()) {
+                    continue;
+                }
+                if (other instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+                    continue;
+                }
+                if (HabiCoreTargetGuardCompat.isTargetBlocked(player, other)) {
                     continue;
                 }
                 if (other.distanceToSqr(player) > ROLL_HIT_RANGE * ROLL_HIT_RANGE) {
@@ -538,58 +546,13 @@ public static void onConsumed(Player player) {
         endRoll(player, data);
     }
 
-    /** 巨化 API 是否已初始化（避免每 tick 重复调用 register）。 */
-    private static boolean giantApiReady;
-
     static boolean tryBindGiantModifier(ServerPlayer player) {
-        try {
-            // 只初始化一次（CowboyModifiers.register() 内部虽有幂等标记，
-            // 但每 tick 调用一次没必要，这里用静态开关缓存）
-            if (!giantApiReady) {
-                com.cowboymod.modifier.CowboyModifiers.register();
-                giantApiReady = true;
-            }
-            var modifier = com.cowboymod.modifier.CowboyModifiers.GIGANTISM;
-            if (modifier == null) {
-                return false;
-            }
-            var component = org.agmas.harpymodloader.component.WorldModifierComponent
-                    .getInstance(player.level());
-            if (component == null) {
-                return false;
-            }
-            if (!component.isModifier(player, modifier)) {
-                component.addModifier(player.getUUID(), modifier);
-                // 只在真正"新加上"时打一次 INFO，避免每秒刷屏
-                CheeseRolePack.LOGGER.info("[肥宅] 已绑定巨化修饰符 {}", modifier.identifier());
-            } else {
-                // 已经在身上：静默（排查问题时才需要看）
-                CheeseRolePack.LOGGER.debug("[肥宅] 巨化修饰符已存在，跳过");
-            }
-            return true;
-        } catch (Throwable t) {
-            // 未安装 Train double-kghua 时走到这里，忽略即可
-            CheeseRolePack.LOGGER.debug("[肥宅] 巨化修饰符不可用（未安装 kghua?）", t);
-            return false;
-        }
+        return CowboyGigantismCompat.tryBind(player);
     }
 
     /** 锻炼完成后移除巨化修饰符。 */
     static void removeGiantModifier(ServerPlayer player) {
-        try {
-            var modifier = com.cowboymod.modifier.CowboyModifiers.GIGANTISM;
-            if (modifier == null) {
-                return;
-            }
-            var component = org.agmas.harpymodloader.component.WorldModifierComponent
-                    .getInstance(player.level());
-            if (component != null) {
-                component.removeModifier(player.getUUID(), modifier);
-                CheeseRolePack.LOGGER.info("[肥宅] 已移除巨化修饰符 {}", modifier.identifier());
-            }
-        } catch (Throwable t) {
-            CheeseRolePack.LOGGER.debug("[肥宅] 移除巨化修饰符失败（未安装 kghua?）", t);
-        }
+        CowboyGigantismCompat.remove(player);
     }
 
     /** 读当前体力（SRE 给 Player 混入的字段，通过 {@link PlayerStaminaGetter} 暴露）。 */

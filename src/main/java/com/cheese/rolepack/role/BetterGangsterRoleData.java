@@ -102,6 +102,8 @@ public class BetterGangsterRoleData extends SimpleRoleData {
         this.claymoresPlaced = 0;
         this.apMinesPlaced = 0;
         this.reconcileTimer = 0;
+        this.knifeCooldownSeen = false;
+        this.psychoKnifeRewardGranted = false;
     }
 
     /** 服务端每 tick：每 {@link #RECONCILE_INTERVAL} tick 兜底重数一次。 */

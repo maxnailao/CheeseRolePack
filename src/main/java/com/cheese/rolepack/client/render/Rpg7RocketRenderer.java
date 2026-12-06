@@ -1,5 +1,6 @@
-package com.cheese.rolepack.content.entity;
+package com.cheese.rolepack.client.render;
 
+import com.cheese.rolepack.content.entity.Rpg7RocketEntity;
 import com.cheese.rolepack.init.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;

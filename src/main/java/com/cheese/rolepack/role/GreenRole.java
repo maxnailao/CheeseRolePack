@@ -1,8 +1,10 @@
 package com.cheese.rolepack.role;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import io.wifi.starrailexpress.SRE;
 import io.wifi.starrailexpress.api.NormalRole;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -157,9 +159,16 @@ public class GreenRole extends NormalRole {
                 DEAD_PLAYERS.add(player.getUUID());
             }
         });
-        // 每局开始时名单必然为空（还没有人死），直接清空即可
+        // 每局开始/结束与停服时清空名单，避免跨局或单机集成服状态残留
         io.wifi.starrailexpress.event.OnGameStarted.EVENT.register(level -> DEAD_PLAYERS.clear());
         io.wifi.starrailexpress.event.OnGameTrueStarted.EVENT.register(level -> DEAD_PLAYERS.clear());
+        io.wifi.starrailexpress.event.OnGameEnd.EVENT.register((level, game) -> DEAD_PLAYERS.clear());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            try {
+                DEAD_PLAYERS.clear();
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     /**
@@ -193,6 +202,9 @@ public class GreenRole extends NormalRole {
             return false;
         }
         if (player.isSpectator() || player.isCreative()) {
+            return false;
+        }
+        if (PlayerParticipationFilter.isExcluded(player)) {
             return false;
         }
         return GameUtils.isPlayerAliveAndSurvival(player);
@@ -328,7 +340,13 @@ public class GreenRole extends NormalRole {
             return false;
         }
         ServerPlayer player = context.player();
-        if (player == null || player.isSpectator()) {
+        if (player == null || !player.isAlive() || player.isSpectator()
+                || PlayerParticipationFilter.isExcluded(player)) {
+            return false;
+        }
+        if (player.hasEffect(ModEffects.SAFE_TIME)
+                || player.hasEffect(ModEffects.SKILL_BANED)
+                || player.hasEffect(ModEffects.SKILL_FREEZED)) {
             return false;
         }
         GreenRoleData data = RoleData.getNullable(GreenRoleData.class, player);
@@ -342,8 +360,8 @@ public class GreenRole extends NormalRole {
         }
 
         ServerLevel level = player.serverLevel();
-        int moved = returnEveryoneToOwnRoom(level);
-        int drained = drainEveryoneSan(level);
+        int moved = returnEveryoneToOwnRoom(level, player);
+        int drained = drainEveryoneSan(level, player);
 
         // 全局每局限一次：把次数扣光并同步给客户端 HUD（1 → 0）
         data.consumeUse();
@@ -386,12 +404,15 @@ public class GreenRole extends NormalRole {
      *
      * @return 实际被传送的人数
      */
-    private static int returnEveryoneToOwnRoom(ServerLevel level) {
+    private static int returnEveryoneToOwnRoom(ServerLevel level, ServerPlayer caster) {
         AreasWorldComponent areas = AreasWorldComponent.KEY.get(level);
         int moved = 0;
         for (ServerPlayer target : level.players()) {
             if (!isEligibleForSkill(target)) {
-                continue; // 已死亡 / 在训练场 / 旁观 / 创造：绝不传送，避免把亡者拉回局内
+                continue; // 已死亡 / 在训练场 / 旁观 / 创造 / 非参局：绝不传送，避免把亡者拉回局内
+            }
+            if (target != caster && HabiCoreTargetGuardCompat.isTargetBlocked(caster, target)) {
+                continue;
             }
             Integer room = GameUtils.roomToPlayer.get(target.getUUID());
             if (room == null) {
@@ -418,12 +439,15 @@ public class GreenRole extends NormalRole {
      *
      * @return 实际被扣 SAN 的人数
      */
-    private static int drainEveryoneSan(ServerLevel level) {
+    private static int drainEveryoneSan(ServerLevel level, ServerPlayer caster) {
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
         int drained = 0;
         for (ServerPlayer target : level.players()) {
             if (!isEligibleForSkill(target)) {
                 continue; // 亡者不扣 SAN（他们已无局内心智可言）
+            }
+            if (target != caster && HabiCoreTargetGuardCompat.isTargetBlocked(caster, target)) {
+                continue;
             }
             SRERole role = game.getRole(target);
             if (role == null || role.getMoodType() != SRERole.MoodType.REAL) {
@@ -483,6 +507,13 @@ public class GreenRole extends NormalRole {
             return InteractionResult.PASS;
         }
         if (!GameUtils.isPlayerAliveAndSurvival(attacker) || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+            return InteractionResult.PASS;
+        }
+        if ((attacker instanceof ServerPlayer spAttacker && PlayerParticipationFilter.isExcluded(spAttacker))
+                || (victim instanceof ServerPlayer spVictim && PlayerParticipationFilter.isExcluded(spVictim))) {
+            return InteractionResult.PASS;
+        }
+        if (!level.isClientSide && HabiCoreTargetGuardCompat.isTargetBlocked(attacker, victim)) {
             return InteractionResult.PASS;
         }
         if (victim.getCooldowns().isOnCooldown(Items.CLOCK)) {

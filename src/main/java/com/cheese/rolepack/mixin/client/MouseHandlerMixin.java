@@ -1,6 +1,6 @@
 package com.cheese.rolepack.mixin.client;
 
-import com.cheese.rolepack.content.item.Rpg7Item;
+import com.cheese.rolepack.client.Rpg7ClientActions;
 import com.cheese.rolepack.init.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -48,7 +48,7 @@ public class MouseHandlerMixin {
 
         // 处理 RPG-7 左键装填
         if (mainHandStack.is(ModItems.RPG7)) {
-            Rpg7Item.tryReloadFromClient(player);
+            Rpg7ClientActions.tryReloadFromClient(player);
             ci.cancel();
         }
     }

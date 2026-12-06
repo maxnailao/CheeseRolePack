@@ -1,8 +1,10 @@
 package com.cheese.rolepack.content.entity;
 
 import com.cheese.rolepack.CheeseRolePack;
+import com.cheese.rolepack.compat.HabiCoreTargetGuardCompat;
 import com.cheese.rolepack.init.ModEntities;
 import com.cheese.rolepack.role.BetterGangsterRoleData;
+import io.wifi.starrailexpress.api.PlayerParticipationFilter;
 import io.wifi.starrailexpress.content.entity.GrenadeEntity;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.BlockPos;
@@ -228,6 +230,9 @@ public class AntiPersonnelMineEntity extends Entity {
             if (player.isSpectator() || !GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit(player)) {
                 continue;
             }
+            if (player instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp)) {
+                continue;
+            }
             if (player.blockPosition().equals(pos)) {
                 victim = player.getUUID();
                 victimStepPos = player.blockPosition().immutable();
@@ -306,20 +311,24 @@ public class AntiPersonnelMineEntity extends Entity {
         for (double yOff : yOffsets) {
             hit.addAll(GrenadeEntity.getPlayersAffectedByExplosion(level, cx, cy + yOff, cz, EXPLOSION_RADIUS));
         }
-        int kills = 0;
+        int hits = 0;
         for (Entity entity : hit) {
             // RKD 里还有 PuppeteerBodyEntity#playerHurt 分支（noellesroles 独有类），本模组不移植
             if (entity instanceof Player player) {
+                if ((player instanceof ServerPlayer sp && PlayerParticipationFilter.isExcluded(sp))
+                        || HabiCoreTargetGuardCompat.isTargetBlocked(killer, player)) {
+                    continue;
+                }
+                hits++;
                 GameUtils.killPlayer(player, true, killer,
                         CheeseRolePack.id("anti_personnel_mine_explosion"));
-                kills++;
             }
         }
 
-        // 空炸（命中 0 人）→ 返还售价的 90%（无论是否远程引爆；命中数用 hit.size()，
+        // 空炸（命中 0 人）→ 返还售价的 90%（无论是否远程引爆；命中数用 hits，
         // 所以「炸到带盾玩家但没炸死」不算空炸）
         com.cheese.rolepack.util.MineRefund.refundIfEmptyBlast(
-                level, owner, com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE, hit.size());
+                level, owner, com.cheese.rolepack.role.BetterGangsterRole.AP_MINE_PRICE, hits);
     }
 
     // === 钳子拆除（本模组新增，参考 SRE 的 PliersDefuseManager）===

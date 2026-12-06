@@ -99,6 +99,11 @@ public final class ColaUseSound {
         }
     }
 
+    /** 断开连接/退服时停掉全部客户端可乐循环音效。 */
+    public static void reset(Minecraft client) {
+        stopAll(client);
+    }
+
     private static void stopAll(Minecraft client) {
         for (Integer id : new HashSet<>(PLAYING.keySet())) {
             stop(client, id);

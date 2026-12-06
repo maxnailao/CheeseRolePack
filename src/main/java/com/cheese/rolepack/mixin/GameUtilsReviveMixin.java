@@ -23,15 +23,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>这两个都是 SRE 自己的静态方法，方法名不会被映射改动，因此生产环境同样命中。</p>
  */
-@Mixin(io.wifi.starrailexpress.game.GameUtils.class)
+@Mixin(value = io.wifi.starrailexpress.game.GameUtils.class, remap = false)
 public class GameUtilsReviveMixin {
 
-    @Inject(method = "revivePlayerToItsRoom", at = @At("HEAD"))
+    @Inject(method = "revivePlayerToItsRoom", at = @At("HEAD"), remap = false)
     private static void cheeserolepack$onReviveToRoom(ServerPlayer player, CallbackInfo ci) {
         GreenRole.markRevived(player);
     }
 
-    @Inject(method = "revivePlayer", at = @At("HEAD"))
+    @Inject(method = "revivePlayer", at = @At("HEAD"), remap = false)
     private static void cheeserolepack$onRevive(ServerPlayer player, double x, double y, double z, CallbackInfo ci) {
         GreenRole.markRevived(player);
     }
